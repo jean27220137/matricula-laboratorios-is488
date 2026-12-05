@@ -38,19 +38,28 @@ app.post('/faq', async (c) => {
   // Cargar system prompt desde KV (permite actualización sin redeploy)
   const systemPrompt = (await c.env.KV.get('ai:context:faq')) ?? DEFAULT_SYSTEM_PROMPT;
 
-  const response = await c.env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
-    messages: [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: question },
-    ],
-    max_tokens: 300,
-  });
+  let answer = 'No pude procesar tu pregunta. Intenta de nuevo.';
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const response: any = await (c.env.AI as any).run('@cf/meta/llama-3.2-3b-instruct', {
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: question },
+      ],
+      max_tokens: 300,
+    });
 
-  const answer = typeof response === 'object' && 'response' in response
-    ? (response as { response: string }).response
-    : 'No pude procesar tu pregunta. Intenta de nuevo.';
+    if (response?.response) {
+      answer = String(response.response);
+    } else if (typeof response === 'string') {
+      answer = response;
+    }
+  } catch (err) {
+    console.error('Workers AI error:', String(err));
+    return c.json({ answer: 'El asistente no está disponible en este momento.', model: '@cf/meta/llama-3.2-3b-instruct' });
+  }
 
-  return c.json({ answer, model: '@cf/meta/llama-3.1-8b-instruct' });
+  return c.json({ answer, model: '@cf/meta/llama-3.2-3b-instruct' });
 });
 
 export default app;
