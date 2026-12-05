@@ -1,0 +1,29 @@
+{
+  "name": "matricula-laboratorios",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "build": "cd frontend && npm run build",
+    "deploy": "npm run build && wrangler deploy",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:load": "k6 run test/k6/enrollment-rush.js",
+    "db:migrate:local": "wrangler d1 migrations apply matricula-labs-db --local",
+    "db:migrate:prod": "wrangler d1 migrations apply matricula-labs-db",
+    "db:seed:local": "wrangler d1 execute matricula-labs-db --local --file=migrations/0002_seed_dev.sql",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "hono": "^4.6.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.5.0",
+    "@cloudflare/workers-types": "^4.20241127.0",
+    "@playwright/test": "^1.48.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0",
+    "wrangler": "^3.86.0"
+  }
+}

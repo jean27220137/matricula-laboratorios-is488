@@ -1,0 +1,42 @@
+name = "matricula-laboratorios"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ENVIRONMENT = "development"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "matricula-labs-db"
+database_id = "5238f2a9-29f5-40e4-9b2d-8d605610ff7b"
+
+[[durable_objects.bindings]]
+name = "GROUP_SLOT"
+class_name = "GroupSlot"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GroupSlot"]
+
+[[kv_namespaces]]
+binding = "KV"
+id = "147e0a1f18e148bea7e325502c35ad14"
+
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "matricula-certs"
+
+[ai]
+binding = "AI"
+
+[triggers]
+crons = ["*/1 * * * *"]
+
+[assets]
+directory = "./frontend/dist"
+binding = "ASSETS"
+
+[dev]
+port = 8787
+local_protocol = "http"
