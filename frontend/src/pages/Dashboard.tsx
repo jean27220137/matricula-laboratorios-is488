@@ -120,8 +120,8 @@ export function Dashboard() {
             new Set(items.map(i => `${i.group.scheduleStart}-${i.group.scheduleEnd}`))
           ).sort();
 
-          // Qué días tienen al menos un grupo en este lab
-          const activeDays = DAYS.filter(d => items.some(i => i.group.scheduleDay === d));
+          // Mostrar siempre todos los días, celdas vacías si no hay grupo
+          const activeDays = DAYS;
 
           // Lookup rápido: día + slot → item
           const cell = (day: string, slot: string) =>
