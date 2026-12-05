@@ -22,7 +22,18 @@ app.get('/', async (c) => {
            g.enrollment_open_at, g.enrollment_close_at
     FROM courses c
     JOIN lab_groups g ON g.course_id = c.id
-    ORDER BY c.code, g.name
+    ORDER BY c.code, g.room,
+      CASE g.schedule_day
+        WHEN 'Lunes'     THEN 1
+        WHEN 'Martes'    THEN 2
+        WHEN 'Miércoles' THEN 3
+        WHEN 'Jueves'    THEN 4
+        WHEN 'Viernes'   THEN 5
+        WHEN 'Sábado'    THEN 6
+        WHEN 'Domingo'   THEN 7
+        ELSE 8
+      END,
+      g.schedule_start
   `).all<{
     id: number; code: string; name: string; semester: string;
     group_id: number; group_name: string; max_slots: number;
