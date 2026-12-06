@@ -146,7 +146,8 @@ export function Dashboard() {
                               <td key={day} rowSpan={span} style={{ padding: 6, verticalAlign: 'top', borderRight: '1px solid #e2e8f0', borderBottom: '1px solid #e2e8f0' }}>
                                 <div style={{ background: item.group.windowOpen ? '#eef6ff' : '#f9fafb', border: `1px solid ${item.group.windowOpen ? '#93c5fd' : '#e2e8f0'}`, borderRadius: 6, padding: '8px 10px', height: '100%' }}>
                                   <div style={{ fontSize: 11, fontWeight: 700, color: '#1a3a6e' }}>{item.course.code}</div>
-                                  <div style={{ fontSize: 11, color: '#374151', marginBottom: 4 }}>
+                                  <div style={{ fontSize: 11, fontWeight: 600, color: '#374151', lineHeight: 1.3, marginBottom: 2 }}>{item.course.name}</div>
+                                  <div style={{ fontSize: 11, color: '#6b7480', marginBottom: 4 }}>
                                     {item.group.scheduleStart}–{item.group.scheduleEnd}
                                   </div>
                                   <SlotCounter groupId={item.group.id} initialSlots={item.group.slotsAvailable} maxSlots={item.group.maxSlots} />
