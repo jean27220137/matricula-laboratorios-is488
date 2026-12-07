@@ -28,8 +28,7 @@ export function Login() {
 
     setLoading(true);
     try {
-      const token = turnstileToken || '1x0000000000000000000000000000000AA';
-      const res = await api.login({ code, password, turnstileToken: token });
+      const res = await api.login({ code, password, turnstileToken: turnstileToken || '1x0000000000000000000000000000000AA' });
       login(res.token, res.role as 'student' | 'admin', res.name, res.studentId);
       navigate(res.role === 'admin' ? '/admin' : '/');
     } catch (err: unknown) {
@@ -74,6 +73,14 @@ export function Login() {
               required
             />
           </div>
+
+          <div
+            className="cf-turnstile"
+            data-sitekey={import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '0x4AAAAAAGkWAaAxuYFl_3-k'}
+            data-callback="onTurnstileToken"
+            data-appearance="always"
+            data-theme="light"
+          />
 
           {error && (
             <div style={{ background: '#fee2e2', color: '#991b1b', padding: '10px 14px', borderRadius: 8, fontSize: 13 }}>
