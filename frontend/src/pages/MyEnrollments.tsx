@@ -19,7 +19,11 @@ export function MyEnrollments() {
   const navigate = useNavigate();
   const [enrollments, setEnrollments] = useState<EnrollmentItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [polling, setPolling] = useState<Set<number>>(new Set());
+  const [withdrawModal, setWithdrawModal] = useState<number | null>(null);
+  const [toast, setToast] = useState('');
+  const [downloading, setDownloading] = useState(false);
+
+  const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 4000); };
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -35,31 +39,43 @@ export function MyEnrollments() {
 
   // Polling para PDFs en generación
   useEffect(() => {
-    const pending = enrollments.filter(e => !e.certificateReady).map(e => e.enrollmentId);
+    const pending = enrollments.filter(e => !e.certificateReady);
     if (pending.length === 0) return;
-
-    setPolling(new Set(pending));
-    const id = setInterval(async () => {
-      await load();
-    }, 2000);
-
+    const id = setInterval(() => { load(); }, 2000);
     return () => clearInterval(id);
   }, [enrollments, load]);
 
-  const handleWithdraw = async (enrollmentId: number) => {
-    if (!token || !confirm('¿Confirmas el retiro de esta matrícula?')) return;
+  const doWithdraw = async (enrollmentId: number) => {
+    if (!token) return;
+    setWithdrawModal(null);
     try {
       await api.withdraw(token, enrollmentId);
       await load();
+      showToast('Matrícula retirada exitosamente.');
     } catch (err: unknown) {
       const e = err as { code?: string };
-      alert(e.code === 'WINDOW_CLOSED' ? 'La ventana de matrícula está cerrada.' : 'Error al retirar la matrícula.');
+      if (e.code === 'WINDOW_CLOSED') showToast('La ventana de matrícula está cerrada. No puedes retirarte ahora.');
+      else showToast('Error al retirar la matrícula. Intenta de nuevo.');
     }
   };
 
-  const handleDownload = (enrollmentId: number) => {
+  const downloadPdf = async (url: string, filename: string) => {
     if (!token) return;
-    window.open(`/api/certificate/${enrollmentId}/download?_token=${token}`, '_blank');
+    setDownloading(true);
+    try {
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) { showToast('No se pudo descargar el PDF. Intenta de nuevo.'); return; }
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch {
+      showToast('Error al descargar el PDF.');
+    } finally {
+      setDownloading(false);
+    }
   };
 
   const handleLogout = async () => {
@@ -69,9 +85,9 @@ export function MyEnrollments() {
   };
 
   return (
-    <div style={{ minHeight: '100vh' }}>
+    <div style={{ minHeight: '100vh', background: '#f4f6fa' }}>
       <nav style={{ background: '#1a3a6e', color: '#fff', padding: '0 24px', height: 56, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span style={{ fontWeight: 700 }}>🎓 Matrícula UNSCH</span>
+        <span style={{ fontWeight: 700, fontSize: 16 }}>Matrícula UNSCH — IS-488</span>
         <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
           <span style={{ opacity: .8, fontSize: 14 }}>{name}</span>
           <button onClick={() => navigate('/')} className="btn-ghost btn-sm" style={{ color: '#fff', borderColor: 'rgba(255,255,255,.3)' }}>Cursos</button>
@@ -80,7 +96,18 @@ export function MyEnrollments() {
       </nav>
 
       <div style={{ maxWidth: 800, margin: '0 auto', padding: 24 }}>
-        <h2 style={{ color: '#1a3a6e', marginBottom: 20 }}>Mis Matrículas</h2>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+          <h2 style={{ color: '#1a3a6e', margin: 0 }}>Mis Matrículas</h2>
+          {enrollments.length > 0 && (
+            <button
+              className="btn-primary"
+              onClick={() => downloadPdf('/api/certificate/combined', 'matriculas.pdf')}
+              disabled={downloading}
+            >
+              {downloading ? 'Descargando...' : 'Descargar todo en un PDF'}
+            </button>
+          )}
+        </div>
 
         {loading && <p style={{ color: '#6b7480' }}>Cargando...</p>}
 
@@ -111,15 +138,19 @@ export function MyEnrollments() {
 
               <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
                 {e.certificateReady ? (
-                  <button className="btn-ghost btn-sm" onClick={() => handleDownload(e.enrollmentId)}>
-                    ⬇ Descargar Constancia
+                  <button
+                    className="btn-ghost btn-sm"
+                    disabled={downloading}
+                    onClick={() => downloadPdf(`/api/certificate/${e.enrollmentId}/download`, `constancia-${e.enrollmentId}.pdf`)}
+                  >
+                    Descargar Constancia
                   </button>
                 ) : (
                   <button className="btn-ghost btn-sm" disabled style={{ color: '#6b7480' }}>
-                    {polling.has(e.enrollmentId) ? '⏳ Generando PDF...' : '⬇ PDF no disponible'}
+                    Generando PDF...
                   </button>
                 )}
-                <button className="btn-danger btn-sm" onClick={() => handleWithdraw(e.enrollmentId)}>
+                <button className="btn-danger btn-sm" onClick={() => setWithdrawModal(e.enrollmentId)}>
                   Retirarme
                 </button>
               </div>
@@ -127,6 +158,27 @@ export function MyEnrollments() {
           ))}
         </div>
       </div>
+
+      {withdrawModal !== null && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
+          <div className="card" style={{ maxWidth: 380, width: '90%' }}>
+            <h3 style={{ margin: '0 0 12px', color: '#1a3a6e' }}>Retirar matrícula</h3>
+            <p style={{ margin: '0 0 20px', color: '#374151', fontSize: 14 }}>
+              ¿Confirmas el retiro? Solo puedes hacerlo mientras la ventana de matrícula esté abierta.
+            </p>
+            <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+              <button className="btn-ghost" onClick={() => setWithdrawModal(null)}>Cancelar</button>
+              <button className="btn-danger" onClick={() => doWithdraw(withdrawModal)}>Confirmar retiro</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', background: '#1a3a6e', color: '#fff', padding: '12px 24px', borderRadius: 10, fontSize: 14, fontWeight: 500, zIndex: 100, whiteSpace: 'nowrap' }}>
+          {toast}
+        </div>
+      )}
     </div>
   );
 }
