@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 import { api } from '../api';
@@ -14,21 +14,17 @@ export function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const tokenRef = useRef('');
+  const [turnstileToken, setTurnstileToken] = useState('');
   const navigate = useNavigate();
   const login = useAuthStore(s => s.login);
 
-  // Callback global para Turnstile widget
   (window as typeof window & { onTurnstileToken?: (t: string) => void }).onTurnstileToken = (t: string) => {
-    tokenRef.current = t;
+    setTurnstileToken(t);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-
-    // En desarrollo sin Turnstile, usar token de test
-    const turnstileToken = tokenRef.current || '1x0000000000000000000000000000000AA';
 
     setLoading(true);
     try {
@@ -39,6 +35,8 @@ export function Login() {
       const e = err as { code?: string };
       if (e.code === 'TURNSTILE_FAILED') setError('Verificación de seguridad fallida. Intenta de nuevo.');
       else setError('Código o contraseña incorrectos.');
+      setTurnstileToken('');
+      window.turnstile?.reset(document.querySelector('.cf-turnstile') as HTMLElement);
     } finally {
       setLoading(false);
     }
@@ -81,8 +79,12 @@ export function Login() {
             className="cf-turnstile"
             data-sitekey={import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '0x4AAAAAAGkWAaAxuYFl_3-k'}
             data-callback="onTurnstileToken"
-            data-appearance="interaction-only"
+            data-appearance="always"
           />
+
+          {!turnstileToken && (
+            <p style={{ fontSize: 11, color: '#9ca3af', textAlign: 'center', margin: 0 }}>Esperando verificación de seguridad...</p>
+          )}
 
           {error && (
             <div style={{ background: '#fee2e2', color: '#991b1b', padding: '10px 14px', borderRadius: 8, fontSize: 13 }}>
@@ -90,7 +92,7 @@ export function Login() {
             </div>
           )}
 
-          <button type="submit" className="btn-primary" disabled={loading} style={{ marginTop: 4 }}>
+          <button type="submit" className="btn-primary" disabled={loading || !turnstileToken} style={{ marginTop: 4 }}>
             {loading ? 'Verificando...' : 'Iniciar Sesión'}
           </button>
         </form>
