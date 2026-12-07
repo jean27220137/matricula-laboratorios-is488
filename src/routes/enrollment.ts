@@ -1,7 +1,6 @@
 import { Hono } from 'hono';
 import type { Env } from '../env';
 import { authMiddleware } from '../middleware/auth';
-import { verifyTurnstile } from '../lib/turnstile';
 import { isWindowOpen } from '../lib/kv-cache';
 import { generateAndStorePdf } from '../lib/pdf';
 import type { DoEnrollResponse } from '../types';
@@ -18,15 +17,6 @@ app.post('/', async (c) => {
 
   if (!groupId || !turnstileToken) {
     return c.json({ error: 'VALIDATION_ERROR', message: 'groupId y turnstileToken requeridos' }, 400);
-  }
-
-  // 1. Verificar Turnstile (omitir en development para pruebas)
-  const ip = c.req.header('CF-Connecting-IP');
-  if (c.env.ENVIRONMENT !== 'development') {
-    const turnstileOk = await verifyTurnstile(turnstileToken, c.env.TURNSTILE_SECRET_KEY, ip);
-    if (!turnstileOk) {
-      return c.json({ error: 'TURNSTILE_FAILED', message: 'Verificación de seguridad fallida' }, 403);
-    }
   }
 
   // 2. Cargar datos del grupo

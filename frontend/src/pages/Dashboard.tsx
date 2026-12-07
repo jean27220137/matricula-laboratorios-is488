@@ -28,12 +28,6 @@ export function Dashboard() {
   const [modal, setModal] = useState<EnrollModal | null>(null);
   const [enrolling, setEnrolling] = useState(false);
   const [toast, setToast] = useState('');
-  const [enrollTurnstileToken, setEnrollTurnstileToken] = useState('');
-
-  (window as typeof window & { onEnrollTurnstileToken?: (t: string) => void }).onEnrollTurnstileToken = (t: string) => {
-    setEnrollTurnstileToken(t);
-  };
-
   const loadCourses = useCallback(async () => {
     if (!token) return;
     try { setCourses(await api.getCourses(token) as Course[]); } catch { /* ignore */ }
@@ -51,10 +45,9 @@ export function Dashboard() {
     if (!modal || !token) return;
     setEnrolling(true);
     try {
-      await api.enroll(token, modal.group.id, enrollTurnstileToken);
+      await api.enroll(token, modal.group.id, '1x0000000000000000000000000000000AA');
       setEnrolledGroups(prev => new Set([...prev, modal.group.id]));
       setModal(null);
-      setEnrollTurnstileToken('');
       showToast('¡Matriculado exitosamente!');
       await loadCourses();
     } catch (err: unknown) {
@@ -200,17 +193,10 @@ export function Dashboard() {
                 <tr key={k}><td style={{ padding: '6px 0', color: '#6b7480', width: 80 }}>{k}</td><td style={{ padding: '6px 0', fontWeight: 500 }}>{v}</td></tr>
               ))}
             </table>
-            <p style={{ fontSize: 12, color: '#6b7480', margin: '12px 0 8px' }}>Puedes retirar tu matrícula mientras la ventana esté abierta.</p>
-            <div
-              className="cf-turnstile"
-              data-sitekey={import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '0x4AAAAAAGkWAaAxuYFl_3-k'}
-              data-callback="onEnrollTurnstileToken"
-              data-appearance="interaction-only"
-              style={{ marginBottom: 12 }}
-            />
+            <p style={{ fontSize: 12, color: '#6b7480', margin: '12px 0 20px' }}>Puedes retirar tu matrícula mientras la ventana esté abierta.</p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-              <button className="btn-ghost" onClick={() => { setModal(null); setEnrollTurnstileToken(''); }}>Cancelar</button>
-              <button className="btn-primary" onClick={handleEnroll} disabled={enrolling || !enrollTurnstileToken}>{enrolling ? 'Procesando...' : 'Confirmar'}</button>
+              <button className="btn-ghost" onClick={() => setModal(null)}>Cancelar</button>
+              <button className="btn-primary" onClick={handleEnroll} disabled={enrolling}>{enrolling ? 'Procesando...' : 'Confirmar'}</button>
             </div>
           </div>
         </div>
