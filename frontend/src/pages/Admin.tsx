@@ -25,6 +25,7 @@ export function Admin() {
   const [windowForm, setWindowForm] = useState({ openAt: '', closeAt: '' });
   const [toast, setToast] = useState('');
   const [enrollmentsModal, setEnrollmentsModal] = useState<{ group: Group; students: unknown[] } | null>(null);
+  const [confirmClose, setConfirmClose] = useState<Group | null>(null);
 
   // Formulario nuevo curso
   const [courseForm, setCourseForm] = useState({ code: '', name: '', semester: '2026-II' });
@@ -64,10 +65,11 @@ export function Admin() {
   };
 
   const handleCloseNow = async (groupId: number) => {
-    if (!token || !confirm('¿Cerrar la ventana ahora?')) return;
+    if (!token) return;
     try {
       await api.closeWindowNow(token, groupId);
       showToast('Ventana cerrada.');
+      setConfirmClose(null);
       await load();
     } catch { showToast('Error.'); }
   };
@@ -171,7 +173,7 @@ export function Admin() {
                           <button className="btn-primary btn-sm" onClick={() => handleOpenNow(g.id)}>Abrir ahora</button>
                         )}
                         {g.windowOpen && (
-                          <button className="btn-danger btn-sm" onClick={() => handleCloseNow(g.id)}>Cerrar</button>
+                          <button className="btn-danger btn-sm" onClick={() => setConfirmClose(g)}>Cerrar</button>
                         )}
                         <button className="btn-ghost btn-sm" onClick={() => { setSelectedGroup(g); setWindowForm({ openAt: '', closeAt: '' }); }}>Programar</button>
                         <button className="btn-ghost btn-sm" onClick={() => handleViewEnrollments(g)}>Ver alumnos</button>
@@ -310,6 +312,22 @@ export function Admin() {
             <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button className="btn-ghost btn-sm" onClick={() => window.open(`/api/admin/groups/${enrollmentsModal.group.id}/export`, '_blank')}>Descargar CSV</button>
               <button className="btn-ghost" onClick={() => setEnrollmentsModal(null)}>Cerrar</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal confirmar cierre de ventana */}
+      {confirmClose && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
+          <div className="card" style={{ maxWidth: 380, width: '90%' }}>
+            <h3 style={{ margin: '0 0 12px', color: '#1a3a6e' }}>Cerrar ventana de matrícula</h3>
+            <p style={{ fontSize: 14, color: '#374151', margin: '0 0 20px' }}>
+              ¿Cerrar la ventana del grupo <strong>{confirmClose.name}</strong>? Los estudiantes ya no podrán matricularse ni retirarse.
+            </p>
+            <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+              <button className="btn-ghost" onClick={() => setConfirmClose(null)}>Cancelar</button>
+              <button className="btn-danger" onClick={() => handleCloseNow(confirmClose.id)}>Cerrar ventana</button>
             </div>
           </div>
         </div>

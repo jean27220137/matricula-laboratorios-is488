@@ -33,11 +33,20 @@ export function Dashboard() {
     try { setCourses(await api.getCourses(token) as Course[]); } catch { /* ignore */ }
   }, [token]);
 
+  const loadEnrolled = useCallback(async () => {
+    if (!token) return;
+    try {
+      const mine = await api.getMyEnrollments(token) as { group: { id: number } }[];
+      setEnrolledGroups(new Set(mine.map(e => e.group.id)));
+    } catch { /* ignore */ }
+  }, [token]);
+
   useEffect(() => {
     loadCourses();
+    loadEnrolled();
     const id = setInterval(loadCourses, 30_000);
     return () => clearInterval(id);
-  }, [loadCourses]);
+  }, [loadCourses, loadEnrolled]);
 
   const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 4000); };
 
