@@ -25,6 +25,7 @@ export function Login() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (!turnstileToken) return;
 
     setLoading(true);
     try {
