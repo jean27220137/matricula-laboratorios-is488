@@ -5,7 +5,7 @@ import { api } from '../api';
 
 declare global {
   interface Window {
-    turnstile?: { render: (el: string | HTMLElement, opts: object) => string; reset: (id: string) => void };
+    turnstile?: { render: (el: string | HTMLElement, opts: object) => string; reset: (id?: string | HTMLElement) => void };
   }
 }
 
