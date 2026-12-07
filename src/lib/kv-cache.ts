@@ -14,15 +14,16 @@ export async function kvDel(kv: KVNamespace, key: string): Promise<void> {
   await kv.delete(key);
 }
 
-export async function isWindowOpen(kv: KVNamespace, courseId: number): Promise<boolean> {
-  const val = await kv.get(`enrollment:window:${courseId}:open`);
+// Ventana por groupId (no courseId) — cada grupo tiene su propia ventana
+export async function isWindowOpen(kv: KVNamespace, groupId: number): Promise<boolean> {
+  const val = await kv.get(`enrollment:window:group:${groupId}:open`);
   return val === '1';
 }
 
-export async function openWindow(kv: KVNamespace, courseId: number): Promise<void> {
-  await kv.put(`enrollment:window:${courseId}:open`, '1');
+export async function openWindow(kv: KVNamespace, groupId: number): Promise<void> {
+  await kv.put(`enrollment:window:group:${groupId}:open`, '1');
 }
 
-export async function closeWindow(kv: KVNamespace, courseId: number): Promise<void> {
-  await kv.delete(`enrollment:window:${courseId}:open`);
+export async function closeWindow(kv: KVNamespace, groupId: number): Promise<void> {
+  await kv.delete(`enrollment:window:group:${groupId}:open`);
 }

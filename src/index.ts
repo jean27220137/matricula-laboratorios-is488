@@ -71,21 +71,20 @@ async function runCron(env: Env): Promise<void> {
 
   for (const group of groups.results) {
     const isOpen = now >= group.enrollment_open_at && now < group.enrollment_close_at;
-    const currentFlag = await env.KV.get(`enrollment:window:${group.course_id}:open`);
+    const currentFlag = await env.KV.get(`enrollment:window:group:${group.id}:open`);
     const wasOpen = currentFlag === '1';
 
     if (isOpen && !wasOpen) {
-      await openWindow(env.KV, group.course_id);
+      await openWindow(env.KV, group.id);
       await env.DB.prepare(
         "INSERT INTO audit_log (actor_id, action, entity, entity_id, detail) VALUES (NULL, 'WINDOW_OPEN', 'lab_group', ?, ?)"
       ).bind(group.id, JSON.stringify({ trigger: 'cron', at: now })).run();
 
-      // Pre-calentar el DO antes del rush de matrícula
       const doId = env.GROUP_SLOT.idFromName(`group-${group.id}`);
-      env.GROUP_SLOT.get(doId).fetch('https://do/ping').catch(() => {/* no crítico */});
+      env.GROUP_SLOT.get(doId).fetch('https://do/ping').catch(() => {});
 
     } else if (!isOpen && wasOpen) {
-      await closeWindow(env.KV, group.course_id);
+      await closeWindow(env.KV, group.id);
       await env.DB.prepare(
         "INSERT INTO audit_log (actor_id, action, entity, entity_id, detail) VALUES (NULL, 'WINDOW_CLOSE', 'lab_group', ?, ?)"
       ).bind(group.id, JSON.stringify({ trigger: 'cron', at: now })).run();

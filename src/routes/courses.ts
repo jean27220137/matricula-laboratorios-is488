@@ -50,7 +50,7 @@ app.get('/', async (c) => {
       doStub.fetch('https://do/slots')
         .then(r => r.json<{ slotsAvailable: number }>())
         .catch(() => ({ slotsAvailable: row.max_slots })),
-      c.env.KV.get(`enrollment:window:${row.course_id}:open`)
+      c.env.KV.get(`enrollment:window:group:${row.group_id}:open`)
         .catch(() => null),
     ]);
 

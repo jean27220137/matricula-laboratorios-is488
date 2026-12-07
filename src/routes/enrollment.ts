@@ -49,7 +49,7 @@ app.post('/', async (c) => {
   }
 
   // 3. Verificar ventana abierta (lee KV — O(1), no D1)
-  const windowOpen = await isWindowOpen(c.env.KV, group.course_id);
+  const windowOpen = await isWindowOpen(c.env.KV, group.id);
   if (!windowOpen) {
     return c.json({ error: 'WINDOW_CLOSED', message: 'La ventana de matrícula no está abierta' }, 423);
   }
@@ -164,7 +164,7 @@ app.delete('/:id', async (c) => {
     return c.json({ error: 'NOT_FOUND', message: 'Matrícula no encontrada' }, 404);
   }
 
-  const windowOpen = await isWindowOpen(c.env.KV, enrollment.course_id);
+  const windowOpen = await isWindowOpen(c.env.KV, enrollment.group_id);
   if (!windowOpen) {
     return c.json({ error: 'WINDOW_CLOSED', message: 'La ventana de matrícula está cerrada' }, 423);
   }

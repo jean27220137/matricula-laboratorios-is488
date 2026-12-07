@@ -79,7 +79,7 @@ app.put('/groups/:groupId/window', async (c) => {
   const now = new Date().toISOString();
   const group = await c.env.DB.prepare('SELECT course_id FROM lab_groups WHERE id = ?').bind(groupId).first<{ course_id: number }>();
   if (group && openAt <= now && closeAt > now) {
-    await openWindow(c.env.KV, group.course_id);
+    await openWindow(c.env.KV, groupId);
   }
 
   await c.env.DB.prepare(
@@ -96,7 +96,7 @@ app.put('/groups/:groupId/window/close', async (c) => {
   const group = await c.env.DB.prepare('SELECT course_id FROM lab_groups WHERE id = ?').bind(groupId).first<{ course_id: number }>();
   if (!group) return c.json({ error: 'NOT_FOUND' }, 404);
 
-  await closeWindow(c.env.KV, group.course_id);
+  await closeWindow(c.env.KV, groupId);
   const closedAt = new Date().toISOString();
   await c.env.DB.prepare('UPDATE lab_groups SET enrollment_close_at = ? WHERE id = ?').bind(closedAt, groupId).run();
 
