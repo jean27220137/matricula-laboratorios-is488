@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 import { api } from '../api';
 
 declare global {
   interface Window {
-    turnstile?: { render: (el: string | HTMLElement, opts: object) => string; reset: (id?: string | HTMLElement) => void };
+    turnstile?: {
+      render: (el: string | HTMLElement, opts: Record<string, unknown>) => string;
+      reset: (id?: string | HTMLElement) => void;
+      remove: (id: string) => void;
+    };
   }
 }
 
@@ -15,17 +19,39 @@ export function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState('');
+  const widgetRef = useRef<string | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const login = useAuthStore(s => s.login);
 
-  (window as typeof window & { onTurnstileToken?: (t: string) => void }).onTurnstileToken = (t: string) => {
-    setTurnstileToken(t);
+  const renderWidget = () => {
+    if (!containerRef.current || !window.turnstile) return;
+    if (widgetRef.current) {
+      try { window.turnstile.remove(widgetRef.current); } catch { /* ignore */ }
+    }
+    containerRef.current.innerHTML = '';
+    widgetRef.current = window.turnstile.render(containerRef.current, {
+      sitekey: import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '0x4AAAAAAGkWAaAxuYFl_3-k',
+      callback: (token: string) => setTurnstileToken(token),
+      appearance: 'always',
+      theme: 'light',
+    });
   };
+
+  useEffect(() => {
+    if (window.turnstile) {
+      renderWidget();
+    } else {
+      const script = document.querySelector('script[src*="turnstile"]');
+      const onLoad = () => renderWidget();
+      script?.addEventListener('load', onLoad);
+      return () => script?.removeEventListener('load', onLoad);
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-
     setLoading(true);
     try {
       const res = await api.login({ code, password, turnstileToken: turnstileToken || '1x0000000000000000000000000000000AA' });
@@ -36,7 +62,7 @@ export function Login() {
       if (e.code === 'TURNSTILE_FAILED') setError('Verificación de seguridad fallida. Intenta de nuevo.');
       else setError('Código o contraseña incorrectos.');
       setTurnstileToken('');
-      window.turnstile?.reset(document.querySelector('.cf-turnstile') as HTMLElement);
+      renderWidget();
     } finally {
       setLoading(false);
     }
@@ -74,13 +100,7 @@ export function Login() {
             />
           </div>
 
-          <div
-            className="cf-turnstile"
-            data-sitekey={import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '0x4AAAAAAGkWAaAxuYFl_3-k'}
-            data-callback="onTurnstileToken"
-            data-appearance="always"
-            data-theme="light"
-          />
+          <div ref={containerRef} />
 
           {error && (
             <div style={{ background: '#fee2e2', color: '#991b1b', padding: '10px 14px', borderRadius: 8, fontSize: 13 }}>
