@@ -41,32 +41,27 @@ app.get('/', async (c) => {
     room: string; enrollment_open_at: string | null; enrollment_close_at: string | null;
   }>();
 
-  // Agrupar y obtener cupos del DO
-  const courseMap = new Map<number, {
-    id: number; code: string; name: string; semester: string;
-    groups: unknown[];
-  }>();
+  // Fetch todos los DO y KV en paralelo (evita 85 awaits secuenciales)
+  const enriched = await Promise.all(courses.results.map(async (row) => {
+    const doId = c.env.GROUP_SLOT.idFromName(`group-${row.group_id}`);
+    const doStub = c.env.GROUP_SLOT.get(doId);
 
-  for (const row of courses.results) {
+    const [slotsData, windowValue] = await Promise.all([
+      doStub.fetch('https://do/slots')
+        .then(r => r.json<{ slotsAvailable: number }>())
+        .catch(() => ({ slotsAvailable: row.max_slots })),
+      c.env.KV.get(`enrollment:window:${row.course_id}:open`)
+        .catch(() => null),
+    ]);
+
+    return { row, slotsAvailable: slotsData.slotsAvailable, windowOpen: !!windowValue };
+  }));
+
+  const courseMap = new Map<number, { id: number; code: string; name: string; semester: string; groups: unknown[] }>();
+  for (const { row, slotsAvailable, windowOpen } of enriched) {
     if (!courseMap.has(row.id)) {
       courseMap.set(row.id, { id: row.id, code: row.code, name: row.name, semester: row.semester, groups: [] });
     }
-
-    // Consultar cupos del DO
-    const doId = c.env.GROUP_SLOT.idFromName(`group-${row.group_id}`);
-    const doStub = c.env.GROUP_SLOT.get(doId);
-    let slotsAvailable = row.max_slots;
-    try {
-      const doRes = await doStub.fetch('https://do/slots');
-      const doData = await doRes.json<{ slotsAvailable: number }>();
-      slotsAvailable = doData.slotsAvailable;
-    } catch {
-      // DO no inicializado aún — usar max_slots como fallback
-    }
-
-    // Verificar ventana desde KV
-    const windowOpen = !!(await c.env.KV.get(`enrollment:window:${row.id}:open`));
-
     courseMap.get(row.id)!.groups.push({
       id: row.group_id,
       name: row.group_name,
