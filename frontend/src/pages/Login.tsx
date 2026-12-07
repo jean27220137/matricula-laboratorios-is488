@@ -79,7 +79,7 @@ export function Login() {
           {/* Turnstile widget invisible */}
           <div
             className="cf-turnstile"
-            data-sitekey={import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '1x00000000000000000000AA'}
+            data-sitekey={import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '0x4AAAAAAGkWAaAxuYFl_3-k'}
             data-callback="onTurnstileToken"
             data-appearance="interaction-only"
           />
